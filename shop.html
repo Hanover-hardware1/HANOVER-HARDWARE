@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hanover Hardware | Shop</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --green:#123d2b;
+  --deep:#092719;
+  --gold:#d5ad55;
+  --cream:#f7f5ef;
+  --white:#fff;
+  --text:#202820;
+  --muted:#777e76;
+  --border:#e6e4dc;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--cream);color:var(--text)}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{background:var(--green);color:white;padding:17px 5%;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.brand h1{font-size:23px;letter-spacing:2px}
+.brand span{color:var(--gold);font-size:12px;letter-spacing:2px}
+nav{display:flex;gap:22px;flex-wrap:wrap}
+nav a{color:white;text-decoration:none;font-size:14px}
+nav a:hover{color:var(--gold)}
+.hero{background:var(--deep);color:white;padding:42px 5%;text-align:center}
+.hero h2{font-size:32px;margin-bottom:10px}
+.hero p{color:#deded7;font-size:14px}
+.shop-container{max-width:1200px;margin:auto;padding:25px 5%}
+.search-box{margin-bottom:25px}
+.search-box input{width:100%;padding:14px;border:1px solid var(--border);border-radius:7px;outline:none;background:white}
+.shop-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:30px 0 18px}
+.shop-heading h2{color:var(--green);font-size:22px}
+.shop-heading p{color:var(--muted);font-size:13px;margin-top:5px}
+.filters{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 25px;align-items:center}
+.filter-btn{background:white;border:1px solid var(--border);padding:9px 15px;border-radius:5px;color:var(--green)}
+.filter-btn.active,.filter-btn:hover{background:var(--green);color:white;border-color:var(--green)}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.product{background:white;border:1px solid var(--border);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.product-image{height:175px;background:#eeece5;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.product-image img{width:100%;height:100%;object-fit:cover}
+.no-image{color:var(--muted);font-size:13px}
+.product-info{padding:14px;display:flex;flex-direction:column;flex:1}
+.product-info h3{font-size:15px;margin-bottom:7px}
+.product-code{font-size:11px;color:var(--muted);margin-bottom:8px}
+.product-price{font-size:18px;font-weight:bold;color:var(--green);margin:7px 0}
+.stock-label{color:#438052;font-size:12px;margin-bottom:12px}
+.product-actions{display:flex;gap:7px;margin-top:auto}
+.product-actions button{flex:1;padding:10px 5px;border-radius:5px;font-size:12px}
+.primary-btn{background:var(--green);color:white;border:1px solid var(--green)}
+.primary-btn:hover{background:var(--deep)}
+.primary-btn:disabled{opacity:.55;cursor:not-allowed}
+.secondary-btn{background:white;color:var(--green);border:1px solid var(--green)}
+.secondary-btn:hover{background:#f0f4f0}
+
+/* MARKETPLACE LINKS ON PRODUCT CARDS */
+.also-buy{border-top:1px solid var(--border);margin-top:13px;padding-top:11px}
+.also-buy strong{display:block;color:var(--green);font-size:12px;margin-bottom:8px}
+.also-buy-links{display:flex;flex-wrap:wrap;gap:7px}
+.also-buy-links a{display:inline-block;color:var(--green);border:1px solid var(--green);padding:6px 9px;text-decoration:none;border-radius:4px;font-size:11px}
+.also-buy-links a:hover{background:var(--green);color:white}
+
+.cart-box{background:white;border:1px solid var(--border);border-radius:8px;padding:20px;margin-top:38px}
+.cart-box h2{color:var(--green);margin-bottom:15px}
+.cart-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+.cart-item-info{flex:1}
+.cart-item-info strong{display:block;font-size:14px}
+.cart-item-info small{color:var(--muted)}
+.quantity-controls{display:flex;align-items:center;gap:9px}
+.quantity-controls button{width:28px;height:28px;border:1px solid var(--border);background:white;border-radius:4px}
+.remove-btn{color:#b33333;border:none;background:none;font-size:12px}
+.cart-total{display:flex;justify-content:space-between;font-size:19px;font-weight:bold;color:var(--green);margin:20px 0}
+.cart-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.cart-buttons button{padding:12px 17px;border-radius:5px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:9999;align-items:center;justify-content:center;padding:15px}
+.modal.show{display:flex!important}
+.modal-content{width:100%;max-width:550px;max-height:90vh;overflow-y:auto;background:white;border-radius:9px;padding:22px;position:relative}
+.close-modal{position:absolute;right:15px;top:12px;background:none;border:none;font-size:27px;color:var(--muted)}
+.modal-content h2{color:var(--green);margin:8px 30px 18px 0}
+.detail-image{width:100%;max-height:250px;object-fit:contain;background:#f1f0eb;border-radius:6px;margin-bottom:15px}
+.detail-description{color:var(--muted);font-size:14px;line-height:1.6;margin:10px 0}
+.checkout-content label{display:block;font-size:13px;font-weight:bold;margin:13px 0 6px}
+.checkout-content input,.checkout-content select{width:100%;padding:12px;border:1px solid var(--border);border-radius:5px;background:white}
+.checkout-summary{background:var(--cream);padding:13px;border-radius:6px;margin:16px 0;font-size:13px;line-height:1.7}
+.checkout-submit{width:100%;padding:14px;border:none;background:var(--green);color:white;border-radius:5px;font-weight:bold;margin-top:10px}
+.checkout-submit:disabled{opacity:.6;cursor:not-allowed}
+.empty-message{color:var(--muted);font-size:14px;padding:20px 0}
+.status-message{font-size:13px;margin:12px 0;color:var(--muted)}
+.whatsapp-fallback{display:none;margin-top:12px;padding:12px;background:#e9f5eb;border-radius:5px;color:var(--green);font-size:13px}
+.whatsapp-fallback a{color:var(--green);font-weight:bold}
+footer{margin-top:50px;background:var(--deep);color:white;padding:30px 5%;text-align:center}
+footer strong{color:var(--gold)}
+@media(max-width:600px){
+ header{justify-content:center;text-align:center}
+ nav{justify-content:center;width:100%}
+ .hero h2{font-size:25px}
+ .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .product-image{height:135px}
+ .product-info{padding:10px}
+ .product-info h3{font-size:13px}
+ .product-actions{flex-direction:column}
+ .cart-item{align-items:flex-start;flex-wrap:wrap}
+ .quantity-controls{margin-left:auto}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <h1>HANOVER HARDWARE</h1>
+    <span>KARIBU FUNDI</span>
+  </div>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="shop.html">Shop</a>
+    <a href="account.html">My Account</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h2>Explore Our Shop</h2>
+  <p>Find the building materials you need at Hanover Hardware.</p>
+</section>
+
+<main class="shop-container">
+
+  <div class="search-box">
+    <input type="search" id="searchInput" placeholder="Search products..." oninput="renderExploreProducts()">
+  </div>
+
+  <div class="shop-heading">
+    <div>
+      <h2>Shop by Category</h2>
+      <p>Select a category to explore available products.</p>
+    </div>
+  </div>
+
+  <div class="filters" id="categoryFilters">
+    <button class="filter-btn active" onclick="selectCategory('all')">All Products</button>
+  </div>
+
+  <div class="shop-heading">
+    <div>
+      <h2>Explore Our Shop</h2>
+      <p>Browse products and add what you need to your cart.</p>
+    </div>
+  </div>
+
+  <div class="products" id="exploreProducts">
+    <p class="empty-message">Loading products...</p>
+  </div>
+
+  <section class="cart-box" id="shoppingCart">
+    <h2>Your Shopping Cart (<span id="cartCount">0</span>)</h2>
+    <div id="cartItems"><p class="empty-message">Your cart is empty.</p></div>
+
+    <div class="cart-total">
+      <span>Total</span>
+      <span id="cartTotal">KSh 0</span>
+    </div>
+
+    <div class="cart-buttons">
+      <button type="button" class="secondary-btn" onclick="continueShopping()">Continue Shopping</button>
+      <button type="button" class="primary-btn" onclick="openCheckout()">Proceed to Checkout</button>
+    </div>
+  </section>
+
+  <p class="status-message" id="shopStatus"></p>
+</main>
+
+<footer>
+  <strong>HANOVER HARDWARE</strong>
+  <p style="margin-top:8px;">Karibu Fundi. Your building materials partner.</p>
+</footer>
+
+<!-- PRODUCT DETAILS -->
+<div class="modal" id="productModal">
+  <div class="modal-content">
+    <button type="button" class="close-modal" onclick="closeModal('productModal')">&times;</button>
+    <div id="productDetails"></div>
+  </div>
+</div>
+
+<!-- CHECKOUT -->
+<div class="modal" id="checkoutModal">
+  <div class="modal-content checkout-content">
+    <button type="button" class="close-modal" onclick="closeModal('checkoutModal')">&times;</button>
+
+    <h2>Complete Your Order</h2>
+
+    <label for="customerName">Your Name</label>
+    <input id="customerName" type="text" placeholder="Enter your full name">
+
+    <label for="customerPhone">Phone Number</label>
+    <input id="customerPhone" type="tel" placeholder="e.g. 0712345678">
+
+    <label for="fulfillmentMethod">How would you like to receive your order?</label>
+    <select id="fulfillmentMethod" onchange="toggleDeliveryLocation()">
+      <option value="delivery">Delivery</option>
+      <option value="collection">Collection</option>
+    </select>
+
+    <div id="deliveryLocationBox">
+      <label for="deliveryLocation">Delivery Location</label>
+      <input id="deliveryLocation" type="text" placeholder="Enter your delivery location">
+    </div>
+
+    <div class="checkout-summary" id="checkoutSummary"></div>
+
+    <button type="button" class="checkout-submit" id="submitOrderButton" onclick="submitHanoverOrder()">
+      Save Order & Continue to WhatsApp
+    </button>
+
+    <div class="whatsapp-fallback" id="whatsappFallback">
+      Your order has been saved.
+      <a id="fallbackWhatsAppLink" href="#" target="_blank" rel="noopener">Tap here to continue to WhatsApp.</a>
+    </div>
+  </div>
+</div>
+
+<script>
+/* SUPABASE */
+const HANOVER_SUPABASE_URL = "https://kkqzldapxpdxgjsglxgf.supabase.co";
+const HANOVER_SUPABASE_KEY = "sb_publishable_98MiFaEVQjxXPl_7jilDjg_oBtIiCfI";
+
+const db = window.supabase.createClient(
+  HANOVER_SUPABASE_URL,
+  HANOVER_SUPABASE_KEY
+);
+
+const WHATSAPP_FALLBACK_NUMBER = "254705345084";
+const CART_STORAGE_KEY = "hanover_cart_v1";
+
+let products = [];
+let categories = [];
+let cart = loadCart();
+let selectedCategory = "all";
+let orderInProgress = false;
+let orderAlreadySaved = false;
+let savedWhatsAppUrl = "";
+
+/* HELPERS */
+function money(value) {
+  return "KSh " + Number(value || 0).toLocaleString("en-KE", {
+    maximumFractionDigits: 2
+  });
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  })[char]);
+}
+
+function safeExternalUrl(value) {
+  if (!value) return "";
+  try {
+    const url = new URL(String(value).trim());
+    return ["https:","http:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function availableStock(product) {
+  return Math.max(0, Number(product.stock_quantity || 0));
+}
+
+function productPrice(product) {
+  return Number(product.selling_price || 0);
+}
+
+function loadCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCart() {
+  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+}
+
+function findProduct(id) {
+  return products.find(p => String(p.id) === String(id));
+}
+
+function showStatus(message) {
+  document.getElementById("shopStatus").textContent = message;
+}
+
+/* LOAD PRODUCTS */
+async function loadProducts() {
+  const container = document.getElementById("exploreProducts");
+
+  try {
+    const {data,error} = await db
+      .from("hanover_products")
+      .select(`
+        id,
+        product_code,
+        product_name,
+        description,
+        selling_price,
+        stock_quantity,
+        image_url,
+        category_id
+      `)
+      .eq("is_active",true)
+      .order("product_name",{ascending:true});
+
+    if (error) throw error;
+
+    products = (data || []).map(p => ({
+      ...p,
+      jumia_url:"",
+      kilimall_url:"",
+      third_external_name:"",
+      third_external_url:""
+    }));
+
+    // Marketplace columns are optional.
+    const optional = await db
+      .from("hanover_products")
+      .select("id,jumia_url,kilimall_url,third_external_name,third_external_url")
+      .eq("is_active",true);
+
+    if (!optional.error && optional.data) {
+      const lookup = new Map(optional.data.map(p => [String(p.id),p]));
+      products = products.map(p => ({
+        ...p,
+        ...(lookup.get(String(p.id)) || {})
+      }));
+    }
+
+    await loadCategories();
+    cleanCartAgainstProducts();
+    renderExploreProducts();
+    renderCart();
+
+    showStatus(products.length + " products loaded.");
+  } catch(error) {
+    console.error("Product loading error:",error);
+    container.innerHTML = '<p class="empty-message">Products could not be loaded. Please refresh.</p>';
+    showStatus("Product loading error: " + (error.message || "Please check Supabase."));
+  }
+}
+
+/* CATEGORIES */
+async function loadCategories() {
+  const {data,error} = await db.from("hanover_categories").select("*");
+
+  if (error) {
+    console.error("Category error:",error);
+    categories = [];
+  } else {
+    categories = data || [];
+  }
+
+  renderCategoryButtons();
+}
+
+function categoryName(category) {
+  return category.category_name || category.name || category.title || "Category";
+}
+
+function renderCategoryButtons() {
+  const container = document.getElementById("categoryFilters");
+
+  let html = `
+    <button class="filter-btn ${selectedCategory === "all" ? "active" : ""}"
+      onclick="selectCategory('all')">All Products</button>
+  `;
+
+  categories.forEach(category => {
+    const id = String(category.id);
+    html += `
+      <button class="filter-btn ${selectedCategory === id ? "active" : ""}"
+        onclick="selectCategory('${escapeHTML(id)}')">
+        ${escapeHTML(categoryName(category))}
+      </button>
+    `;
+  });
+
+  container.innerHTML = html;
+}
+
+function selectCategory(id) {
+  selectedCategory = String(id);
+  renderCategoryButtons();
+  renderExploreProducts();
+}
+
+/* MARKETPLACE LINKS FOR EACH PRODUCT */
+function productMarketplaceLinks(product) {
+  const jumia = safeExternalUrl(product.jumia_url);
+  const kilimall = safeExternalUrl(product.kilimall_url);
+  const third = safeExternalUrl(product.third_external_url);
+
+  if (!jumia && !kilimall && !third) return "";
+
+  return `
+    <div class="also-buy">
+      <strong>Also Buy Online:</strong>
+      <div class="also-buy-links">
+        ${jumia ? `<a href="${escapeHTML(jumia)}" target="_blank" rel="noopener">Jumia</a>` : ""}
+        ${kilimall ? `<a href="${escapeHTML(kilimall)}" target="_blank" rel="noopener">Kilimall</a>` : ""}
+        ${third ? `<a href="${escapeHTML(third)}" target="_blank" rel="noopener">${escapeHTML(product.third_external_name || "Other")}</a>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+/* PRODUCT CARD */
+function productCard(product) {
+  const id = escapeHTML(product.id);
+  const image = safeExternalUrl(product.image_url);
+  const stock = availableStock(product);
+
+  return `
+    <article class="product">
+      <div class="product-image">
+        ${
+          image
+          ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(product.product_name)}"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+             <span class="no-image" style="display:none">Image unavailable</span>`
+          : `<span class="no-image">No image available</span>`
+        }
+      </div>
+      <div class="product-info">
+        <h3>${escapeHTML(product.product_name)}</h3>
+        <div class="product-code">${product.product_code ? "Code: " + escapeHTML(product.product_code) : ""}</div>
+        <div class="product-price">${money(productPrice(product))}</div>
+        <div class="stock-label">${stock > 0 ? stock + " available" : "Out of stock"}</div>
+        <div class="product-actions">
+          <button type="button" class="secondary-btn" onclick="viewProduct('${id}')">View Product</button>
+          <button type="button" class="primary-btn" ${stock <= 0 ? "disabled" : ""}
+            onclick="addToCart('${id}')">${stock > 0 ? "Add to Cart" : "Unavailable"}</button>
+        </div>
+        ${productMarketplaceLinks(product)}
+      </div>
+    </article>
+  `;
+}
+
+/* EXPLORE PRODUCTS */
+function renderExploreProducts() {
+  const container = document.getElementById("exploreProducts");
+  const search = document.getElementById("searchInput").value.trim().toLowerCase();
+
+  const filtered = products.filter(product => {
+    const matchesCategory =
+      selectedCategory === "all" ||
+      String(product.category_id) === String(selectedCategory);
+
+    const text = [
+      product.product_name,
+      product.product_code,
+      product.description
+    ].join(" ").toLowerCase();
+
+    return matchesCategory &&
+      (!search || text.includes(search)) &&
+      availableStock(product) > 0;
+  });
+
+  container.innerHTML = filtered.length
+    ? filtered.map(productCard).join("")
+    : '<p class="empty-message">No available products found.</p>';
+}
+
+/* PRODUCT DETAILS */
+function viewProduct(id) {
+  const product = findProduct(id);
+  if (!product) return;
+
+  const image = safeExternalUrl(product.image_url);
+  const stock = availableStock(product);
+
+  document.getElementById("productDetails").innerHTML = `
+    ${image ? `<img class="detail-image" src="${escapeHTML(image)}" alt="${escapeHTML(product.product_name)}">` : ""}
+    <h2>${escapeHTML(product.product_name)}</h2>
+    <p class="product-code">${product.product_code ? "Product code: " + escapeHTML(product.product_code) : ""}</p>
+    <div class="product-price">${money(productPrice(product))}</div>
+    <p class="stock-label">${stock > 0 ? stock + " available" : "Out of stock"}</p>
+    <p class="detail-description">${escapeHTML(product.description || "Contact Hanover Hardware for more information.")}</p>
+    <button type="button" class="primary-btn" style="padding:12px;width:100%;margin-top:12px"
+      ${stock <= 0 ? "disabled" : ""}
+      onclick="addToCart('${escapeHTML(product.id)}');closeModal('productModal')">
+      Add to Cart
+    </button>
+    ${productMarketplaceLinks(product)}
+  `;
+
+  document.getElementById("productModal").classList.add("show");
+}
+
+/* CART */
+function cleanCartAgainstProducts() {
+  cart = cart.map(item => {
+    const product = findProduct(item.id);
+    if (!product) return null;
+
+    return {
+      id:product.id,
+      quantity:Math.min(Number(item.quantity) || 0,availableStock(product))
+    };
+  }).filter(item => item && item.quantity > 0);
+
+  saveCart();
+}
+
+function addToCart(id) {
+  const product = findProduct(id);
+  if (!product) return alert("Product not found.");
+
+  const stock = availableStock(product);
+  if (stock <= 0) return alert("This product is out of stock.");
+
+  const existing = cart.find(item => String(item.id) === String(id));
+
+  if (existing) {
+    if (existing.quantity >= stock) {
+      return alert("You have reached the available stock limit.");
+    }
+    existing.quantity++;
+  } else {
+    cart.push({id:product.id,quantity:1});
+  }
+
+  saveCart();
+  renderCart();
+  showStatus(product.product_name + " added to your cart.");
+}
+
+function changeQuantity(id,change) {
+  const item = cart.find(i => String(i.id) === String(id));
+  const product = findProduct(id);
+  if (!item || !product) return;
+
+  const next = item.quantity + change;
+
+  if (next <= 0) return removeFromCart(id);
+
+  if (next > availableStock(product)) {
+    return alert("Only " + availableStock(product) + " units are available.");
+  }
+
+  item.quantity = next;
+  saveCart();
+  renderCart();
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(item => String(item.id) !== String(id));
+  saveCart();
+  renderCart();
+}
+
+function cartTotalValue() {
+  return cart.reduce((total,item) => {
+    const product = findProduct(item.id);
+    return total + (product ? productPrice(product) * item.quantity : 0);
+  },0);
+}
+
+function renderCart() {
+  const container = document.getElementById("cartItems");
+  const count = cart.reduce((total,item) => total + Number(item.quantity),0);
+
+  document.getElementById("cartCount").textContent = count;
+  document.getElementById("cartTotal").textContent = money(cartTotalValue());
+
+  if (!cart.length) {
+    container.innerHTML = '<p class="empty-message">Your cart is empty.</p>';
+    return;
+  }
+
+  container.innerHTML = cart.map(item => {
+    const product = findProduct(item.id);
+    if (!product) return "";
+
+    return `
+      <div class="cart-item">
+        <div class="cart-item-info">
+          <strong>${escapeHTML(product.product_name)}</strong>
+          <small>${money(productPrice(product))} each</small><br>
+          <small>Subtotal: ${money(productPrice(product) * item.quantity)}</small><br>
+          <button type="button" class="remove-btn" onclick="removeFromCart('${escapeHTML(product.id)}')">Remove</button>
+        </div>
+        <div class="quantity-controls">
+          <button type="button" onclick="changeQuantity('${escapeHTML(product.id)}',-1)">−</button>
+          <strong>${item.quantity}</strong>
+          <button type="button" onclick="changeQuantity('${escapeHTML(product.id)}',1)">+</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function continueShopping() {
+  document.getElementById("searchInput").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+/* CHECKOUT OPENING */
+function openCheckout() {
+  if (!cart || cart.length === 0) {
+    alert("Your cart is empty. Add products before checkout.");
+    return;
+  }
+
+  const modal = document.getElementById("checkoutModal");
+  modal.classList.add("show");
+  modal.style.display = "flex";
+
+  try {
+    updateCheckoutSummary();
+    toggleDeliveryLocation();
+  } catch(error) {
+    console.error("Checkout display error:",error);
+    alert("Checkout opened, but some details could not load. Please refresh and try again.");
+  }
+}
+
+function updateCheckoutSummary() {
+  const container = document.getElementById("checkoutSummary");
+
+  let html = "<strong>Your order</strong><br>";
+
+  cart.forEach(item => {
+    const product = findProduct(item.id);
+    if (!product) return;
+
+    html += `${escapeHTML(product.product_name)} × ${item.quantity} — ${money(productPrice(product) * item.quantity)}<br>`;
+  });
+
+  html += `<hr style="margin:10px 0;border:0;border-top:1px solid #ddd">
+           <strong>Total: ${money(cartTotalValue())}</strong>`;
+
+  container.innerHTML = html;
+}
+
+function toggleDeliveryLocation() {
+  const method = document.getElementById("fulfillmentMethod").value;
+  document.getElementById("deliveryLocationBox").style.display =
+    method === "delivery" ? "block" : "none";
+}
+
+/* PHONE */
+function formatKenyanPhone(phone) {
+  let value = String(phone || "").replace(/[\s-]/g,"");
+
+  if (value.startsWith("+")) value = value.substring(1);
+  if (value.startsWith("0")) value = "254" + value.substring(1);
+  if (value.startsWith("7") || value.startsWith("1")) value = "254" + value;
+
+  return /^254[17]\d{8}$/.test(value) ? value : "";
+}
+
+/* SUBMIT ORDER */
+async function submitHanoverOrder() {
+  if (orderInProgress || orderAlreadySaved) return;
+
+  if (!cart.length) {
+    alert("Your cart is empty.");
+    return;
+  }
+
+  const name = document.getElementById("customerName").value.trim();
+  const phone = formatKenyanPhone(document.getElementById("customerPhone").value);
+  const method = document.getElementById("fulfillmentMethod").value;
+  const location = document.getElementById("deliveryLocation").value.trim();
+
+  if (!name) return alert("Please enter your name.");
+  if (!phone) return alert("Please enter a valid Kenyan phone number.");
+  if (method === "delivery" && !location) {
+    return alert("Please enter your delivery location.");
+  }
+
+  const button = document.getElementById("submitOrderButton");
+  const whatsappWindow = window.open("about:blank","_blank");
+
+  orderInProgress = true;
+  button.disabled = true;
+  button.textContent = "Saving your order...";
+
+  try {
+    const cartSnapshot = cart.map(item => ({
+      id:item.id,
+      quantity:Number(item.quantity)
+    }));
+
+    const ids = cartSnapshot.map(item => item.id);
+
+    // Check latest stock before saving.
+    const {data:latestProducts,error:stockError} = await db
+      .from("hanover_products")
+      .select("id,product_name,selling_price,stock_quantity,is_active")
+      .in("id",ids);
+
+    if (stockError) throw new Error("Could not check stock: " + stockError.message);
+
+    const latestMap = new Map(
+      (latestProducts || []).map(p => [String(p.id),p])
+    );
+
+    const rpcItems = [];
+
+    for (const item of cartSnapshot) {
+      const product = latestMap.get(String(item.id));
+
+      if (!product || product.is_active === false) {
+        throw new Error("A product in your cart is no longer available.");
+      }
+
+      if (item.quantity > Number(product.stock_quantity || 0)) {
+        throw new Error(product.product_name + " does not have enough stock. Please update your cart.");
+      }
+
+      rpcItems.push({
+        product_id:item.id,
+        quantity:item.quantity
+      });
+    }
+
+    const customer = {name,phone,method,location};
+
+    const {data,error} = await db.rpc("create_hanover_order",{
+      p_customer_name:customer.name,
+      p_customer_phone:customer.phone,
+      p_fulfillment_method:customer.method,
+      p_delivery_location:customer.method === "delivery" ? customer.location : "",
+      p_delivery_instructions:"",
+      p_items:rpcItems
+    });
+
+    if (error) {
+      console.error("Order RPC error:",error);
+      throw new Error(error.message || "Supabase could not save the order.");
+    }
+
+    let order = Array.isArray(data) ? data[0] : data;
+
+    if (order && order.order && typeof order.order === "object") {
+      order = order.order;
+    }
+
+    if (!order || !order.order_reference) {
+      console.error("Unexpected order response:",data);
+      throw new Error("The order was submitted, but Supabase did not return an order reference. Please check your orders before trying again.");
+    }
+
+    const reference = order.order_reference;
+    const total = Number(order.total_amount ?? cartSnapshot.reduce((sum,item) => {
+      const p = latestMap.get(String(item.id));
+      return sum + Number(p.selling_price || 0) * item.quantity;
+    },0));
+
+    // Find the active Hanover WhatsApp number.
+    let whatsappNumber = WHATSAPP_FALLBACK_NUMBER;
+
+    const {data:numberRows,error:numberError} = await db
+      .from("hanover_whatsapp_numbers")
+      .select("*")
+      .limit(10);
+
+    if (!numberError && numberRows && numberRows.length) {
+      const chosen = numberRows.find(row =>
+        row.is_active === true &&
+        (row.phone_number || row.whatsapp_number || row.phone)
+      ) || numberRows[0];
+
+      whatsappNumber = String(
+        chosen.phone_number ||
+        chosen.whatsapp_number ||
+        chosen.phone ||
+        WHATSAPP_FALLBACK_NUMBER
+      ).replace(/\D/g,"");
+
+      if (whatsappNumber.startsWith("0")) {
+        whatsappNumber = "254" + whatsappNumber.substring(1);
+      }
+    }
+
+    // Build WhatsApp message from the exact cart snapshot.
+    let message = "Hello Hanover Hardware. I would like to place this order.\n\n";
+    message += "ORDER REFERENCE: " + reference + "\n";
+    message += "Customer: " + customer.name + "\n";
+    message += "Phone: " + customer.phone + "\n";
+    message += "Fulfilment: " + customer.method + "\n";
+
+    if (customer.method === "delivery") {
+      message += "Delivery location: " + customer.location + "\n";
+    }
+
+    message += "\nORDER ITEMS:\n";
+
+    cartSnapshot.forEach(item => {
+      const p = latestMap.get(String(item.id));
+      message += "- " + p.product_name +
+        " x " + item.quantity +
+        " = " + money(Number(p.selling_price) * item.quantity) + "\n";
+    });
+
+    message += "\nTOTAL: " + money(total) + "\n\nThank you.";
+
+    savedWhatsAppUrl =
+      "https://wa.me/" + whatsappNumber +
+      "?text=" + encodeURIComponent(message);
+
+    // Mark as saved so the customer cannot submit the same order again.
+    orderAlreadySaved = true;
+    cart = [];
+    saveCart();
+    renderCart();
+
+    button.textContent = "Order Saved";
+
+    document.getElementById("whatsappFallback").style.display = "block";
+    document.getElementById("fallbackWhatsAppLink").href = savedWhatsAppUrl;
+
+    document.getElementById("checkoutSummary").innerHTML =
+      "<strong>Your order has been saved.</strong><br>" +
+      "Order reference: " + escapeHTML(reference) +
+      "<br>Total: " + money(total);
+
+    showStatus("Order saved. Reference: " + reference);
+
+    if (whatsappWindow && !whatsappWindow.closed) {
+      whatsappWindow.location.href = savedWhatsAppUrl;
+    }
+
+  } catch(error) {
+    console.error("Checkout submission failed:",error);
+
+    if (whatsappWindow && !whatsappWindow.closed) {
+      whatsappWindow.close();
+    }
+
+    alert(error.message || "Your order could not be saved.");
+
+    orderInProgress = false;
+    button.disabled = false;
+    button.textContent = "Save Order & Continue to WhatsApp";
+  }
+}
+
+/* MODALS */
+function closeModal(id) {
+  const modal = document.getElementById(id);
+  modal.classList.remove("show");
+  modal.style.display = "none";
+}
+
+document.querySelectorAll(".modal").forEach(modal => {
+  modal.addEventListener("click",function(event) {
+    if (event.target === modal) {
+      modal.classList.remove("show");
+      modal.style.display = "none";
+    }
+  });
+});
+
+/* INITIALISE */
+toggleDeliveryLocation();
+loadProducts();
+</script>
+</body>
+</html>

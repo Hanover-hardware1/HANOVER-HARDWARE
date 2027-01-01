@@ -1,0 +1,607 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hanover Hardware | You Build. We Supply.</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --green: #123d2b;
+  --deep-green: #092719;
+  --gold: #d5ad55;
+  --cream: #f7f5ef;
+  --white: #ffffff;
+  --text: #202820;
+  --muted: #777e76;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: var(--cream);
+  color: var(--text);
+}
+
+header {
+  background: var(--green);
+  color: white;
+  padding: 16px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.logo span {
+  color: var(--gold);
+}
+
+.tagline {
+  font-size: 11px;
+  color: var(--gold);
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+nav {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+nav a:hover {
+  color: var(--gold);
+}
+
+/* HERO */
+
+.hero {
+  background: linear-gradient(120deg, var(--deep-green), var(--green));
+  color: white;
+  padding: 90px 7%;
+  min-height: 420px;
+  display: flex;
+  align-items: center;
+}
+
+.hero-content {
+  max-width: 700px;
+}
+
+.hero-label {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin-bottom: 18px;
+}
+
+.hero h1 {
+  font-size: clamp(38px, 7vw, 65px);
+  line-height: 1.1;
+  margin-bottom: 20px;
+}
+
+.hero h1 span {
+  color: var(--gold);
+}
+
+.hero p {
+  color: #e2e9e3;
+  line-height: 1.7;
+  max-width: 510px;
+  font-size: 16px;
+}
+
+.primary-btn {
+  display: inline-block;
+  margin-top: 28px;
+  background: var(--gold);
+  color: var(--deep-green);
+  padding: 15px 25px;
+  border-radius: 5px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.primary-btn:hover {
+  background: #e4c477;
+}
+
+/* QUOTATION DESK */
+
+.quotation-section {
+  background: var(--cream);
+  padding: 65px 6%;
+}
+
+.quotation-container {
+  max-width: 760px;
+  margin: 0 auto;
+  background: white;
+  padding: 32px;
+  border-radius: 10px;
+  border: 1px solid #e8e5dc;
+}
+
+.quotation-container h2 {
+  color: var(--green);
+  font-size: 27px;
+  margin-bottom: 10px;
+}
+
+.quotation-intro {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  display: block;
+  color: var(--green);
+  font-weight: bold;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #dcded8;
+  border-radius: 5px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  outline: none;
+  background: white;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: var(--green);
+}
+
+.form-group textarea {
+  min-height: 140px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.form-group input[type="file"] {
+  background: var(--cream);
+  padding: 12px;
+}
+
+.file-help {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 7px;
+  line-height: 1.5;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 15px;
+  background: var(--green);
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.submit-btn:hover {
+  background: var(--deep-green);
+}
+
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-message {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 5px;
+  font-size: 14px;
+  line-height: 1.5;
+  display: none;
+}
+
+.form-message.success {
+  display: block;
+  background: #e8f4eb;
+  color: #18552c;
+}
+
+.form-message.error {
+  display: block;
+  background: #fbeaea;
+  color: #9b2424;
+}
+
+/* FOOTER */
+
+footer {
+  background: var(--deep-green);
+  color: white;
+  padding: 30px 6%;
+  text-align: center;
+}
+
+footer p {
+  color: #c5d0c7;
+  font-size: 13px;
+  margin-top: 9px;
+}
+
+@media(max-width: 600px) {
+  header {
+    justify-content: center;
+    text-align: center;
+  }
+
+  nav {
+    width: 100%;
+    justify-content: center;
+    gap: 15px;
+  }
+
+  nav a {
+    font-size: 12px;
+  }
+
+  .hero {
+    padding: 65px 7%;
+    min-height: 370px;
+  }
+
+  .quotation-section {
+    padding: 40px 5%;
+  }
+
+  .quotation-container {
+    padding: 23px 17px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <div class="logo">HANOVER <span>HARDWARE</span></div>
+    <div class="tagline">KARIBU FUNDI</div>
+  </div>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="shop.html">Shop</a>
+    <a href="login.html">My Account</a>
+  </nav>
+</header>
+
+<!-- HERO SECTION -->
+
+<section class="hero">
+  <div class="hero-content">
+
+    <div class="hero-label">WELCOME TO HANOVER HARDWARE</div>
+
+    <h1>
+      YOU BUILD.<br>
+      <span>WE SUPPLY.</span>
+    </h1>
+
+    <p>
+      Your Building Materials Supply Partner.
+    </p>
+
+    <a href="shop.html" class="primary-btn">
+      SHOP NOW →
+    </a>
+
+  </div>
+</section>
+
+<!-- QUOTATION DESK -->
+
+<section class="quotation-section">
+  <div class="quotation-container">
+
+    <h2>Hanover Quotation Desk</h2>
+
+    <p class="quotation-intro">
+      Have a materials list for your project?
+      Send it to us and our team will prepare a quotation for you.
+      You can type your list, upload a photo or PDF, or do both.
+    </p>
+
+    <form id="quotationForm">
+
+      <div class="form-group">
+        <label for="customerName">Full Name *</label>
+        <input
+          type="text"
+          id="customerName"
+          placeholder="Enter your full name"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="customerPhone">Phone Number *</label>
+        <input
+          type="tel"
+          id="customerPhone"
+          placeholder="e.g. 07XXXXXXXX"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="projectLocation">Project Location *</label>
+        <input
+          type="text"
+          id="projectLocation"
+          placeholder="Where is your project located?"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="materialsList">Materials List</label>
+        <textarea
+          id="materialsList"
+          placeholder="Example:
+20 pieces of 12mm Y12 steel bars
+10 bags of cement
+5 rolls of binding wire
+
+Include quantities and specifications where possible."
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="quotationFiles">Upload Materials List (Photo or PDF)</label>
+        <input
+          type="file"
+          id="quotationFiles"
+          accept="image/jpeg,image/png,image/webp,application/pdf"
+          multiple
+        >
+        <p class="file-help">
+          Upload photos or PDF documents. Maximum 10MB per file.
+        </p>
+      </div>
+
+      <button type="submit" class="submit-btn" id="quotationSubmit">
+        SUBMIT QUOTATION REQUEST
+      </button>
+
+      <div id="quotationMessage" class="form-message"></div>
+
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="logo">HANOVER <span>HARDWARE</span></div>
+  <p>Quality building materials. Convenient shopping.</p>
+  <p>© 2026 Hanover Hardware. All rights reserved.</p>
+</footer>
+
+<script>
+
+/* SUPABASE CONNECTION */
+
+const SUPABASE_URL = "https://kkqzldapxpdxgjsglxgf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_98MiFaEVQjxXPl_7jilDjg_oBtIiCfI";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+const QUOTATION_BUCKET = "quotation-attachments";
+
+
+/* HELPERS */
+
+const quotationForm = document.getElementById("quotationForm");
+const quotationMessage = document.getElementById("quotationMessage");
+const quotationSubmit = document.getElementById("quotationSubmit");
+
+function showQuotationMessage(message, type) {
+  quotationMessage.textContent = message;
+  quotationMessage.className = "form-message " + type;
+}
+
+function makeQuotationReference() {
+  const date = new Date();
+
+  const datePart =
+    date.getFullYear().toString() +
+    String(date.getMonth() + 1).padStart(2, "0") +
+    String(date.getDate()).padStart(2, "0");
+
+  const randomPart = Math.floor(1000 + Math.random() * 9000);
+
+  return "HH-" + datePart + "-" + randomPart;
+}
+
+function validQuotationFile(file) {
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "application/pdf"
+  ];
+
+  return allowedTypes.includes(file.type) &&
+    file.size <= 10 * 1024 * 1024;
+}
+
+
+/* SUBMIT QUOTATION */
+
+quotationForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const customerName =
+    document.getElementById("customerName").value.trim();
+
+  const customerPhone =
+    document.getElementById("customerPhone").value.trim();
+
+  const projectLocation =
+    document.getElementById("projectLocation").value.trim();
+
+  const materialsList =
+    document.getElementById("materialsList").value.trim();
+
+  const fileInput = document.getElementById("quotationFiles");
+  const files = Array.from(fileInput.files || []);
+
+  if (!customerName || !customerPhone || !projectLocation) {
+    showQuotationMessage(
+      "Please complete your name, phone number and project location.",
+      "error"
+    );
+    return;
+  }
+
+  if (!materialsList && files.length === 0) {
+    showQuotationMessage(
+      "Please type your materials list or upload a photo/PDF.",
+      "error"
+    );
+    return;
+  }
+
+  if (files.some(file => !validQuotationFile(file))) {
+    showQuotationMessage(
+      "One or more files are not supported or exceed 10MB. Use JPG, PNG, WEBP or PDF files.",
+      "error"
+    );
+    return;
+  }
+
+  quotationSubmit.disabled = true;
+  quotationSubmit.textContent = "SUBMITTING REQUEST...";
+
+  const uploadedPaths = [];
+
+  try {
+    const referenceNumber = makeQuotationReference();
+
+    /* UPLOAD FILES */
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+      const filePath =
+        referenceNumber + "/" +
+        Date.now() + "-" + i + "-" + safeName;
+
+      const { error: uploadError } = await db.storage
+        .from(QUOTATION_BUCKET)
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type
+        });
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      uploadedPaths.push(filePath);
+    }
+
+    /* SAVE REQUEST */
+
+    const { error: insertError } = await db
+      .from("hanover_quotation_requests")
+      .insert([{
+        reference_number: referenceNumber,
+        customer_name: customerName,
+        customer_phone: customerPhone,
+        project_location: projectLocation,
+        materials_list: materialsList,
+        attachment_paths: uploadedPaths,
+        status: "New"
+      }]);
+
+    if (insertError) {
+      throw insertError;
+    }
+
+    showQuotationMessage(
+      "Your quotation request was submitted successfully! Reference: " +
+      referenceNumber +
+      ". Hanover Hardware will contact you.",
+      "success"
+    );
+
+    quotationForm.reset();
+
+  } catch (error) {
+    console.error("Quotation submission error:", error);
+
+    if (uploadedPaths.length > 0) {
+      try {
+        await db.storage
+          .from(QUOTATION_BUCKET)
+          .remove(uploadedPaths);
+      } catch (cleanupError) {
+        console.error(cleanupError);
+      }
+    }
+
+    showQuotationMessage(
+      "We could not submit your request. Please try again or contact Hanover Hardware.",
+      "error"
+    );
+
+  } finally {
+    quotationSubmit.disabled = false;
+    quotationSubmit.textContent = "SUBMIT QUOTATION REQUEST";
+  }
+});
+
+</script>
+
+</body>
+</html>
