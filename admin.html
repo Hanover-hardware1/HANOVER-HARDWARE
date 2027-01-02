@@ -7,6 +7,7 @@
 <title>Hanover Hardware | Admin</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <style>
 :root{
@@ -232,6 +233,19 @@ th{color:var(--muted);font-size:12px;background:#f8faf8}
 .quote-line-remove{border:0;background:#fae8e8;color:var(--red);border-radius:6px;padding:7px 9px}
 @media(max-width:600px){.quote-builder{padding:7px}.quote-builder-card{padding:13px}.quote-builder-head{align-items:center}.quote-builder-card .form-grid{grid-template-columns:1fr}}
 
+
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}
+.qr-card{border:1px solid var(--border);border-radius:12px;padding:15px;background:#fff;display:flex;flex-direction:column;gap:9px}
+.qr-card h3{font-size:15px;color:var(--green)}
+.qr-preview{min-height:150px;display:flex;align-items:center;justify-content:center;background:#fafbf9;border:1px dashed var(--border);border-radius:8px;padding:10px}
+.qr-preview img,.qr-preview canvas{max-width:150px;height:auto}
+.qr-actions{display:flex;gap:7px;flex-wrap:wrap}
+.qr-actions button{font-size:12px}
+.poster-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,420px);gap:20px;align-items:start}
+.poster-canvas-wrap{background:#e9eee9;padding:12px;border-radius:12px;overflow:auto}
+#posterCanvas{width:100%;height:auto;display:block;background:white;border-radius:6px}
+@media(max-width:760px){.poster-wrap{grid-template-columns:1fr}.main{padding:14px}.qr-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+
 </style>
 </head>
 
@@ -266,6 +280,8 @@ th{color:var(--muted);font-size:12px;background:#f8faf8}
       <button class="nav-btn" data-page="categories">Categories</button>
       <button class="nav-btn" data-page="whatsapp">WhatsApp Numbers</button>
       <button class="nav-btn" data-page="quotations">Quotation Requests</button>
+      <button class="nav-btn" data-page="qr">QR Studio</button>
+      <button class="nav-btn" data-page="marketing">Poster Studio</button>
     </div>
     <button class="logout" id="logoutButton">Log out</button>
   </aside>
@@ -555,6 +571,34 @@ th{color:var(--muted);font-size:12px;background:#f8faf8}
 
     </section>
 
+    <!-- PRODUCT QR STUDIO -->
+    <section id="qrPage" class="hidden">
+      <div class="panel">
+        <h2>Product QR Studio</h2>
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px">Each QR opens the exact product in the Hanover public shop. QRs are generated from product IDs, so changing a product price or picture will not invalidate its QR.</p>
+        <div class="field"><label for="publicShopUrl">Public product page URL</label><input id="publicShopUrl" type="url" placeholder="https://your-site/product.html"><small>Enter your GitHub Pages product.html address. Each product ID is added automatically.</small></div>
+        <button class="secondary" id="saveShopUrl" type="button">Save Product Page URL</button>
+        <div id="qrMessage" class="message"></div>
+      </div>
+      <div class="panel"><h2>Product QR Codes</h2><input class="search" id="qrSearch" placeholder="Search product name or code..."><div id="qrProductGrid" class="qr-grid"><div class="empty">Loading products...</div></div></div>
+    </section>
+
+    <!-- PROMOTIONAL POSTER STUDIO -->
+    <section id="marketingPage" class="hidden">
+      <div class="panel"><h2>Promotional Poster Studio</h2><p style="font-size:13px;color:var(--muted);line-height:1.6">Choose a catalogue product. Its latest saved image, name, code and selling price will be used automatically. The poster includes its product-specific ordering QR.</p>
+        <div class="poster-wrap">
+          <div><div class="field"><label for="posterProductSelect">Choose product</label><select id="posterProductSelect"><option value="">Select a product</option></select></div>
+            <div class="field"><label for="posterHeadline">Promotion headline</label><input id="posterHeadline" value="BUILD WITH CONFIDENCE"></div>
+            <div class="field"><label for="posterSubline">Short message</label><input id="posterSubline" value="Quality building materials. Reliable supply."></div>
+            <button class="primary" id="generatePosterButton" type="button">Generate Poster</button>
+            <button class="secondary" id="downloadPosterButton" type="button" disabled>Download Poster PNG</button>
+            <div id="posterMessage" class="message"></div>
+          </div>
+          <div class="poster-canvas-wrap"><canvas id="posterCanvas" width="1080" height="1350"></canvas></div>
+        </div>
+      </div>
+    </section>
+
   </main>
 </div>
 
@@ -729,7 +773,9 @@ function showPage(page){
     "products",
     "categories",
     "whatsapp",
-    "quotations"
+    "quotations",
+    "qr",
+    "marketing"
   ].forEach(name=>{
     $(name + "Page").classList.toggle("hidden",name !== page);
   });
@@ -743,13 +789,21 @@ function showPage(page){
     products:"Products & Inventory",
     categories:"Product Categories",
     whatsapp:"WhatsApp Numbers",
-    quotations:"Quotation Requests"
+    quotations:"Quotation Requests",
+    qr:"Product QR Studio",
+    marketing:"Promotional Poster Studio"
   };
 
   $("pageTitle").textContent = titles[page] || "Dashboard";
 
   if(page === "quotations"){
     loadQuotations();
+  }
+  if(page === "qr"){
+    renderQrStudio();
+  }
+  if(page === "marketing"){
+    populatePosterProducts();
   }
 }
 
@@ -1048,18 +1102,21 @@ $("productForm").addEventListener("submit",async function(e){
 
       result = await db
         .from("hanover_products")
-        .insert(productData);
+        .insert(productData)
+        .select("id")
+        .single();
     }
 
     if(result.error) throw result.error;
 
-    showMessage(
-      "productMessage",
-      editingId ? "Product updated successfully." : "Product added successfully."
-    );
+    const savedProductId = editingId || result.data?.id;
+    if(!savedProductId){
+      throw new Error("Product was saved, but Supabase did not return its product ID. Please refresh the product list.");
+    }
 
     resetProductForm();
     await loadProducts();
+    showSavedProductLink(savedProductId, editingId ? "Product updated successfully." : "Product added successfully.");
 
   }catch(error){
     showMessage("productMessage",error.message || "Could not save product.","error");
@@ -2161,6 +2218,212 @@ function contactQuotationCustomer(q){
 $("quotationSearch").addEventListener("input",renderQuotations);
 
 $("refreshQuotations").addEventListener("click",loadQuotations);
+
+/* =================================
+   PRODUCT QR STUDIO + POSTER STUDIO
+================================= */
+const SHOP_URL_STORAGE_KEY = "hanover_public_product_page_url_v4";
+// Reusable GitHub Pages product page. It reads the Supabase product UUID from ?id=.
+const HANOVER_PUBLIC_PRODUCT_PAGE_URL = "https://hanover-hardware1.github.io/HANOVER-HARDWARE/product.html";
+
+function defaultPublicShopUrl(){ return HANOVER_PUBLIC_PRODUCT_PAGE_URL; }
+function getPublicShopUrl(){
+  const saved=localStorage.getItem(SHOP_URL_STORAGE_KEY);
+  return (saved || defaultPublicShopUrl()).trim();
+}
+function productOrderUrl(product){
+  const url=new URL(getPublicShopUrl());
+  url.search="";
+  url.hash="";
+  url.searchParams.set("id",String(product.id));
+  return url.toString();
+}
+function showSavedProductLink(productId,message){
+  const host=$("productMessage");
+  host.innerHTML="";
+  const note=document.createElement("div");
+  note.className="message success";
+  note.textContent=message+" Your product link is ready:";
+  const row=document.createElement("div");
+  row.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center";
+  const field=document.createElement("input");
+  field.type="url";field.readOnly=true;field.value=productOrderUrl({id:productId});
+  field.style.cssText="flex:1;min-width:220px;padding:10px;border:1px solid var(--border);border-radius:6px";
+  const copy=document.createElement("button");
+  copy.type="button";copy.className="secondary small-btn";copy.textContent="Copy Product Link";
+  copy.addEventListener("click",()=>copyProductLink(field.value,copy));
+  const open=document.createElement("button");
+  open.type="button";open.className="secondary small-btn";open.textContent="Test Link";
+  open.addEventListener("click",()=>window.open(field.value,"_blank","noopener"));
+  row.append(field,copy,open);host.append(note,row);
+}
+function copyProductLink(url,button){
+  const original=button.textContent;
+  const done=()=>{button.textContent="Copied!";setTimeout(()=>button.textContent=original,1400);};
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(url).then(done).catch(()=>prompt("Copy this product link:",url));
+  }else{prompt("Copy this product link:",url);}
+}
+async function ensureQrLibrary(){
+  if(typeof QRCode!=="undefined")return true;
+  const sources=[
+    "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js",
+    "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"
+  ];
+  for(const src of sources){
+    try{
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src=src;script.async=true;
+        script.onload=()=>typeof QRCode!=="undefined"?resolve():reject(new Error("QR library did not initialise"));
+        script.onerror=()=>reject(new Error("Could not load QR library"));
+        document.head.appendChild(script);
+      });
+      if(typeof QRCode!=="undefined")return true;
+    }catch(error){console.warn("QR library source failed:",src,error);}
+  }
+  return false;
+}
+async function qrDataUrlForText(text,size=260){
+  const ready=await ensureQrLibrary();
+  if(!ready){
+    // Last-resort QR image provider. The URL payload is still the exact product link.
+    const remote="https://api.qrserver.com/v1/create-qr-code/?size="+size+"x"+size+"&margin=12&data="+encodeURIComponent(String(text));
+    const response=await fetch(remote,{mode:"cors"});
+    if(!response.ok)throw new Error("QR generator could not load. Check your internet connection and try again.");
+    const blob=await response.blob();
+    return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Could not prepare QR image."));reader.readAsDataURL(blob);});
+  }
+  const holder=document.createElement("div");
+  holder.style.cssText="position:fixed;left:-10000px;top:0;width:"+size+"px;height:"+size+"px";
+  document.body.appendChild(holder);
+  try{
+    new QRCode(holder,{text:String(text),width:size,height:size,colorDark:"#123f32",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+    // qrcodejs draws synchronously to canvas on modern browsers and may use an
+    // image fallback on older browsers. Wait briefly for either representation.
+    for(let i=0;i<20;i++){
+      const canvas=holder.querySelector("canvas");
+      if(canvas&&canvas.width){return canvas.toDataURL("image/png");}
+      const img=holder.querySelector("img");
+      if(img&&img.complete&&img.naturalWidth){
+        const c=document.createElement("canvas");c.width=size;c.height=size;
+        c.getContext("2d").drawImage(img,0,0,size,size);return c.toDataURL("image/png");
+      }
+      await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    throw new Error("QR image was not created. Please try again.");
+  }finally{holder.remove();}
+}
+async function makeQrNode(host,product,size=160){
+  host.innerHTML="";
+  host.textContent="Creating QR code…";
+  try{
+    const data=await qrDataUrlForText(productOrderUrl(product),size);
+    const img=document.createElement("img");img.src=data;img.alt="QR code for "+(product.product_name||"Hanover product");img.width=size;img.height=size;
+    host.innerHTML="";host.appendChild(img);
+  }catch(error){host.textContent=error.message;}
+}
+function renderQrStudio(){
+  const input=$("publicShopUrl");
+  if(input && !input.value)input.value=getPublicShopUrl();
+  const grid=$("qrProductGrid");
+  const query=($("qrSearch")?.value||"").toLowerCase().trim();
+  const list=products.filter(p=>p.is_active!==false&&((safeText(p.product_name)+" "+safeText(p.product_code)).toLowerCase().includes(query)));
+  grid.innerHTML="";
+  if(!list.length){grid.innerHTML='<div class="empty">No active products found.</div>';return;}
+  list.forEach(product=>{
+    const card=document.createElement("div");card.className="qr-card";
+    const heading=document.createElement("h3");heading.textContent=product.product_name||"Unnamed product";
+    const code=document.createElement("small");code.style.color="var(--muted)";code.textContent="Code: "+(product.product_code||"—");
+    const price=document.createElement("small");price.textContent=money(product.selling_price);
+    const linkLabel=document.createElement("small");linkLabel.textContent="PRODUCT ORDER LINK";linkLabel.style.cssText="font-weight:bold;color:var(--green);margin-top:5px";
+    const link=document.createElement("input");link.type="url";link.readOnly=true;link.value=productOrderUrl(product);link.style.cssText="font-size:11px;padding:9px;width:100%;margin:0";
+    const preview=document.createElement("div");preview.className="qr-preview";
+    const actions=document.createElement("div");actions.className="qr-actions";
+    const copy=document.createElement("button");copy.className="secondary small-btn";copy.type="button";copy.textContent="Copy Product Link";
+    const open=document.createElement("button");open.className="secondary small-btn";open.type="button";open.textContent="Test Product Link";
+    const download=document.createElement("button");download.className="primary small-btn";download.type="button";download.textContent="Download QR PNG";
+    card.append(heading,code,price,linkLabel,link,preview,actions);actions.append(copy,open,download);grid.appendChild(card);
+    makeQrNode(preview,product,220);
+    copy.addEventListener("click",()=>copyProductLink(link.value,copy));
+    open.addEventListener("click",()=>window.open(link.value,"_blank","noopener"));
+    download.addEventListener("click",async()=>{
+      try{
+        const data=await qrDataUrlForText(link.value,700);
+        const a=document.createElement("a");a.href=data;a.download="Hanover-QR-"+(product.product_code||product.id)+".png";document.body.appendChild(a);a.click();a.remove();
+      }catch(error){alert(error.message||"Could not download QR code.");}
+    });
+  });
+}
+$("saveShopUrl").addEventListener("click",()=>{
+  const value=$("publicShopUrl").value.trim();
+  try{
+    const u=new URL(value);
+    if(!["http:","https:"].includes(u.protocol)||!u.pathname.toLowerCase().endsWith("/product.html"))throw new Error();
+    u.search="";u.hash="";localStorage.setItem(SHOP_URL_STORAGE_KEY,u.href);
+    showMessage("qrMessage","Product page address saved. Every product link and QR will open its exact product page.");renderQrStudio();
+  }catch{showMessage("qrMessage","Enter the complete public GitHub Pages URL ending in /product.html.","error");}
+});
+$("qrSearch").addEventListener("input",renderQrStudio);
+
+function populatePosterProducts(){
+  const select=$("posterProductSelect"),previous=select.value;
+  select.innerHTML='<option value="">Select a product</option>';
+  products.filter(p=>p.is_active!==false).forEach(p=>{
+    const option=document.createElement("option");option.value=p.id;
+    option.textContent=(p.product_code?p.product_code+" — ":"")+(p.product_name||"Product")+" — "+money(p.selling_price);
+    select.appendChild(option);
+  });
+  if(products.some(p=>String(p.id)===String(previous)))select.value=previous;
+}
+function loadPosterImage(url){
+  return new Promise(resolve=>{
+    if(!url){resolve(null);return;}
+    const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=url;
+  });
+}
+async function generatePoster(){
+  const product=products.find(p=>String(p.id)===String($("posterProductSelect").value));
+  if(!product){showMessage("posterMessage","Select a product first.","error");return;}
+  const button=$("generatePosterButton");button.disabled=true;button.textContent="Generating…";
+  try{
+    const canvas=$("posterCanvas"),ctx=canvas.getContext("2d");
+    const W=1080,H=1350;canvas.width=W;canvas.height=H;
+    ctx.fillStyle="#092719";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#123f32";ctx.fillRect(0,0,W,190);
+    ctx.fillStyle="#c6a24a";ctx.fillRect(0,185,W,8);
+    ctx.fillStyle="#fff";ctx.font="bold 48px Arial";ctx.textAlign="center";ctx.fillText("HANOVER HARDWARE",W/2,85);
+    ctx.fillStyle="#e4c878";ctx.font="bold 25px Arial";ctx.fillText("KARIBU FUNDI",W/2,135);
+    ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText(($("posterHeadline").value||"BUILD WITH CONFIDENCE").toUpperCase().slice(0,38),W/2,265);
+    const image=await loadPosterImage(product.image_url),box={x:105,y:315,w:870,h:545};
+    ctx.fillStyle="#f7f5ef";ctx.fillRect(box.x,box.y,box.w,box.h);
+    if(image){const scale=Math.min(box.w/image.width,box.h/image.height),iw=image.width*scale,ih=image.height*scale;ctx.drawImage(image,box.x+(box.w-iw)/2,box.y+(box.h-ih)/2,iw,ih);}
+    else{ctx.fillStyle="#dce5dc";ctx.fillRect(box.x,box.y,box.w,box.h);ctx.fillStyle="#123f32";ctx.font="bold 34px Arial";ctx.textAlign="center";ctx.fillText("PRODUCT PHOTO",W/2,box.y+285);}
+    ctx.textAlign="left";ctx.fillStyle="#fff";ctx.font="bold 40px Arial";ctx.fillText((product.product_name||"Product").slice(0,35),100,930);
+    ctx.fillStyle="#e4c878";ctx.font="26px Arial";ctx.fillText("PRODUCT CODE: "+(product.product_code||"—"),100,980);
+    ctx.fillStyle="#fff";ctx.font="bold 54px Arial";ctx.fillText(money(product.selling_price),100,1060);
+    ctx.fillStyle="#d7e2d9";ctx.font="23px Arial";ctx.fillText(($("posterSubline").value||"").slice(0,54),100,1110);
+    // Embed a real, scannable QR image for this product's exact shop URL.
+    // The shop fetches the current product record and displays its current price.
+    const exactProductLink=productOrderUrl(product);
+    const qrUrl=await qrDataUrlForText(exactProductLink,360);
+    const qr=new Image();qr.src=qrUrl;
+    await new Promise((resolve,reject)=>{qr.onload=resolve;qr.onerror=()=>reject(new Error("Could not load the generated QR image."));});
+    ctx.fillStyle="#fff";ctx.fillRect(755,890,250,290);ctx.drawImage(qr,780,910,200,200);
+    ctx.fillStyle="#123f32";ctx.textAlign="center";ctx.font="bold 19px Arial";ctx.fillText("SCAN TO VIEW PRICE",880,1140);
+    ctx.font="bold 18px Arial";ctx.fillText("& ORDER",880,1165);
+    ctx.fillStyle="#c6a24a";ctx.fillRect(0,1260,W,90);ctx.fillStyle="#092719";ctx.font="bold 27px Arial";ctx.textAlign="center";ctx.fillText("YOU BUILD. WE SUPPLY.",W/2,1315);
+    $("downloadPosterButton").disabled=false;
+    showMessage("posterMessage","Poster ready. Its QR opens this exact product and shows the latest catalogue price: "+money(product.selling_price)+".");
+  }catch(error){console.error(error);showMessage("posterMessage","Could not generate poster: "+(error.message||"Unknown error"),"error");}
+  finally{button.disabled=false;button.textContent="Generate Poster";}
+}
+$("generatePosterButton").addEventListener("click",generatePoster);
+$("downloadPosterButton").addEventListener("click",()=>{
+  const canvas=$("posterCanvas");
+  try{const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download="Hanover-Poster-"+($("posterProductSelect").value||"product")+".png";a.click();}
+  catch(e){showMessage("posterMessage","The product image could not be exported. Check that its Supabase image URL permits cross-origin access.","error");}
+});
 
 /* =================================
    START APPLICATION
